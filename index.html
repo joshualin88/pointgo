@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PointGO">
+<meta name="theme-color" content="#0D1117">
+<title>PointGO</title>
+<style>
+:root{
+  --navy:#0D1117;--accent:#1DB584;--accent-dark:#0F6E56;
+  --txt:#0D1117;--txt2:#57606A;--txt3:#8B949E;
+  --card:#FFFFFF;--bg:#F6F8FA;--border:rgba(0,0,0,0.08);
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--navy);font-family:-apple-system,'Hiragino Sans','Yu Gothic',sans-serif;}
+#app{width:100%;height:100%;max-width:430px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;}
+
+.status-bar{background:var(--navy);padding-top:var(--safe-top);height:calc(44px + var(--safe-top));display:flex;align-items:flex-end;justify-content:space-between;padding-left:20px;padding-right:20px;padding-bottom:8px;flex-shrink:0;}
+.status-time{color:#fff;font-size:15px;font-weight:600;}
+.s-batt{width:20px;height:10px;border:1.5px solid rgba(255,255,255,0.6);border-radius:2px;position:relative;}
+.s-batt::after{content:'';position:absolute;left:2px;top:1.5px;width:70%;height:5px;background:#4CAF50;border-radius:1px;}
+
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.screen.active{display:flex;}
+
+.header{background:var(--navy);padding:16px 20px 20px;flex-shrink:0;}
+.brand-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.brand-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-icon svg{width:20px;height:20px;fill:#fff;}
+.brand-name{color:#fff;font-size:19px;font-weight:700;letter-spacing:-0.5px;}
+.brand-tagline{color:rgba(255,255,255,0.4);font-size:10px;margin-left:3px;}
+.header-title{color:#fff;font-size:22px;font-weight:700;letter-spacing:-0.5px;}
+.header-sub{color:rgba(255,255,255,0.45);font-size:12px;margin-top:3px;}
+
+.loc-chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.08);border:0.5px solid rgba(255,255,255,0.12);border-radius:20px;padding:7px 13px;}
+.loc-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);position:relative;flex-shrink:0;}
+.loc-dot::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--accent);opacity:0;animation:pulse 2s infinite;}
+@keyframes pulse{0%{opacity:0.8;transform:scale(0.8);}100%{opacity:0;transform:scale(1.9);}}
+.loc-txt{color:rgba(255,255,255,0.75);font-size:12px;}
+.loc-txt strong{color:#fff;font-weight:600;}
+
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;}
+.scroll-body::-webkit-scrollbar{display:none;}
+
+.sec-label{font-size:10px;font-weight:600;color:var(--txt3);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:9px;}
+
+.hero-card{background:var(--navy);border-radius:22px;padding:16px;margin-bottom:16px;cursor:pointer;transition:transform 0.15s;}
+.hero-card:active{transform:scale(0.97);}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.hero-ico{width:54px;height:54px;border-radius:15px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:28px;}
+.hero-badge{background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:4px 10px;border-radius:10px;}
+.hero-name{color:#fff;font-size:18px;font-weight:700;letter-spacing:-0.4px;}
+.hero-hours{color:rgba(255,255,255,0.5);font-size:12px;margin-top:2px;}
+.hero-pts{color:var(--accent);font-size:14px;font-weight:600;margin-top:8px;}
+.hero-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:13px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;margin-top:13px;transition:opacity 0.15s;}
+.hero-btn:active{opacity:0.85;}
+
+.store-card{background:var(--card);border-radius:18px;padding:13px 14px;margin-bottom:9px;display:flex;align-items:center;gap:13px;border:0.5px solid var(--border);cursor:pointer;transition:transform 0.15s;}
+.store-card:active{transform:scale(0.98);}
+.store-ico{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0;}
+.s-name{font-size:14px;font-weight:600;color:var(--txt);}
+.s-dist{font-size:12px;color:var(--txt3);margin-top:2px;}
+.s-pts{font-size:12px;color:var(--accent-dark);font-weight:600;margin-top:2px;}
+.open-btn{background:var(--navy);color:#fff;border:none;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;transition:opacity 0.15s;}
+.open-btn:active{opacity:0.8;}
+.dimmed{opacity:0.35;pointer-events:none;}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--txt3);}
+.empty-ico{font-size:40px;margin-bottom:12px;}
+.empty-txt{font-size:14px;font-weight:600;color:var(--txt2);margin-bottom:6px;}
+.empty-sub{font-size:12px;}
+
+.pts-summary{background:var(--navy);border-radius:18px;padding:16px;margin-bottom:13px;display:flex;justify-content:space-between;align-items:center;}
+.pts-main-label{color:rgba(255,255,255,0.5);font-size:10px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;}
+.pts-main-val{color:#fff;font-size:26px;font-weight:700;letter-spacing:-0.5px;}
+.pts-unit{color:var(--accent);font-size:14px;font-weight:600;margin-left:2px;}
+.pts-stores-lbl{color:rgba(255,255,255,0.4);font-size:11px;margin-top:2px;}
+.pts-month-label{color:rgba(255,255,255,0.5);font-size:10px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;text-align:right;}
+.pts-month-val{color:#fff;font-size:17px;font-weight:700;text-align:right;margin-top:2px;}
+
+.list-card{background:var(--card);border-radius:18px;overflow:hidden;border:0.5px solid var(--border);margin-bottom:10px;}
+.list-row{display:flex;align-items:center;gap:13px;padding:12px 15px;border-bottom:0.5px solid var(--border);cursor:pointer;transition:background 0.1s;}
+.list-row:last-child{border-bottom:none;}
+.list-row:active{background:var(--bg);}
+.row-ico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.row-name{font-size:14px;font-weight:600;color:var(--txt);}
+.row-addr{font-size:11px;color:var(--txt3);margin-top:1px;}
+.row-pts{font-size:13px;font-weight:700;color:var(--accent-dark);}
+.row-arrow{color:var(--txt3);font-size:18px;margin-left:4px;}
+.row-del{background:none;border:none;color:#E24B4A;font-size:18px;cursor:pointer;padding:4px;margin-left:4px;}
+
+/* 검색 화면 */
+.search-wrap{padding:14px 14px 0;flex-shrink:0;}
+.search-box{display:flex;align-items:center;gap:10px;background:var(--card);border:0.5px solid var(--border);border-radius:14px;padding:11px 14px;}
+.search-icon{font-size:16px;flex-shrink:0;color:var(--txt3);}
+.search-input{flex:1;font-size:15px;color:var(--txt);background:none;border:none;outline:none;-webkit-appearance:none;}
+.search-input::placeholder{color:var(--txt3);}
+.search-clear{background:none;border:none;color:var(--txt3);font-size:18px;cursor:pointer;padding:0 2px;display:none;}
+
+.search-results{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 14px;}
+.search-results::-webkit-scrollbar{display:none;}
+
+.result-item{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;border:0.5px solid var(--border);cursor:pointer;transition:transform 0.1s;}
+.result-item:active{transform:scale(0.98);}
+.result-ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.result-name{font-size:14px;font-weight:600;color:var(--txt);}
+.result-cat{font-size:11px;color:var(--txt3);margin-top:2px;}
+.result-add{background:var(--navy);color:#fff;border:none;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.result-add.added{background:var(--accent);}
+
+.hint-txt{font-size:12px;color:var(--txt3);text-align:center;padding:20px 0 10px;}
+
+/* 店舗詳細フォーム */
+.store-detail-form{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.store-detail-form.show{display:flex;}
+.detail-header{background:var(--navy);padding:14px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.back-btn{background:none;border:none;color:var(--accent);font-size:14px;font-weight:600;cursor:pointer;}
+.detail-title{color:#fff;font-size:16px;font-weight:700;}
+.detail-body{flex:1;overflow-y:auto;padding:14px;}
+.field-section-label{font-size:10px;font-weight:600;color:var(--txt3);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:7px;margin-top:14px;}
+.field-section-label:first-child{margin-top:0;}
+.field-group{background:var(--card);border-radius:16px;overflow:hidden;border:0.5px solid var(--border);margin-bottom:4px;}
+.field-row{display:flex;align-items:center;padding:12px 15px;border-bottom:0.5px solid var(--border);}
+.field-row:last-child{border-bottom:none;}
+.field-lbl{font-size:13px;font-weight:600;color:var(--txt);width:85px;flex-shrink:0;}
+.field-val{font-size:13px;color:var(--txt2);flex:1;}
+.field-input{font-size:13px;color:var(--txt);flex:1;background:none;border:none;outline:none;-webkit-appearance:none;}
+.field-input::placeholder{color:var(--txt3);}
+.loc-auto-row{display:flex;align-items:center;gap:8px;padding:11px 15px;}
+.loc-auto-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.loc-auto-txt{font-size:12px;color:var(--txt2);}
+.loc-auto-txt strong{color:var(--txt);font-weight:600;}
+.reg-btn{width:100%;background:var(--navy);color:#fff;border:none;border-radius:16px;padding:16px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px;transition:opacity 0.15s;}
+.reg-btn:active{opacity:0.85;}
+
+.bottom-nav{background:var(--card);border-top:0.5px solid var(--border);display:flex;padding-top:8px;padding-bottom:calc(16px + var(--safe-bottom));flex-shrink:0;}
+.nav-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;}
+.nav-ico svg{width:24px;height:24px;stroke:var(--txt3);transition:stroke 0.15s;}
+.nav-lbl{font-size:10px;font-weight:500;color:var(--txt3);transition:color 0.15s;}
+.nav-tab.on .nav-ico svg{stroke:var(--navy);}
+.nav-tab.on .nav-lbl{color:var(--navy);font-weight:700;}
+
+#toast{position:fixed;bottom:calc(90px + var(--safe-bottom));left:50%;transform:translateX(-50%);background:rgba(13,17,23,0.92);color:#fff;font-size:13px;font-weight:500;padding:10px 20px;border-radius:24px;white-space:nowrap;opacity:0;transition:opacity 0.25s;pointer-events:none;z-index:999;}
+#toast.on{opacity:1;}
+#clock{font-variant-numeric:tabular-nums;}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="status-bar">
+  <span class="status-time" id="clock">9:41</span>
+  <div style="display:flex;gap:5px;align-items:center;">
+    <div style="width:12px;height:12px;border:1.5px solid #fff;border-radius:50%;"></div>
+    <div style="width:16px;height:9px;background:#fff;border-radius:2px;opacity:0.9;"></div>
+    <div class="s-batt"></div>
+  </div>
+</div>
+
+<!-- ホーム -->
+<div class="screen active" id="s-home">
+  <div class="header">
+    <div class="brand-row">
+      <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+      <div><span class="brand-name">PointGO</span><span class="brand-tagline">ポイントランチャー</span></div>
+    </div>
+    <div class="loc-chip">
+      <div class="loc-dot"></div>
+      <span class="loc-txt"><strong id="loc-name">現在地を取得中...</strong><span id="loc-sub"></span></span>
+    </div>
+  </div>
+  <div class="scroll-body" id="home-body">
+    <div id="home-content"></div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-tab on" onclick="tab('home')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg></div><div class="nav-lbl">ホーム</div></div>
+    <div class="nav-tab" onclick="tab('list')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div><div class="nav-lbl">お店一覧</div></div>
+    <div class="nav-tab" onclick="tab('reg')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div><div class="nav-lbl">お店追加</div></div>
+  </div>
+</div>
+
+<!-- お店一覧 -->
+<div class="screen" id="s-list">
+  <div class="header">
+    <div class="header-title">登録済みのお店</div>
+    <div class="header-sub" id="list-sub">0件登録中</div>
+  </div>
+  <div class="scroll-body">
+    <div id="list-content"></div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-tab" onclick="tab('home')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg></div><div class="nav-lbl">ホーム</div></div>
+    <div class="nav-tab on" onclick="tab('list')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div><div class="nav-lbl">お店一覧</div></div>
+    <div class="nav-tab" onclick="tab('reg')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div><div class="nav-lbl">お店追加</div></div>
+  </div>
+</div>
+
+<!-- お店追加 -->
+<div class="screen" id="s-reg">
+  <!-- 検索画面 -->
+  <div id="search-screen" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    <div class="header">
+      <div class="header-title">お店を追加</div>
+      <div class="header-sub">アプリ名またはお店名で検索</div>
+    </div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="searchInput" type="text" placeholder="例：楽天、Tポイント、コメダ..." autocomplete="off" oninput="onSearch()">
+        <button class="search-clear" id="searchClear" onclick="clearSearch()">✕</button>
+      </div>
+    </div>
+    <div class="search-results" id="searchResults">
+      <div class="hint-txt">アプリ名やお店名を入力すると候補が表示されます</div>
+      <div style="margin-top:8px;">
+        <div class="sec-label">よく使われるアプリ</div>
+        <div id="popularList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 詳細登録フォーム -->
+  <div class="store-detail-form" id="detailForm">
+    <div class="detail-header">
+      <button class="back-btn" onclick="backToSearch()">← 戻る</button>
+      <div class="detail-title" id="detail-title">お店を登録</div>
+    </div>
+    <div class="detail-body">
+      <div class="field-section-label">選択したアプリ</div>
+      <div class="field-group">
+        <div class="field-row">
+          <div class="field-lbl">アプリ名</div>
+          <div class="field-val" id="detail-appname"></div>
+        </div>
+        <div class="field-row">
+          <div class="field-lbl">カテゴリ</div>
+          <div class="field-val" id="detail-cat"></div>
+        </div>
+      </div>
+      <div class="field-section-label">お店情報</div>
+      <div class="field-group">
+        <div class="field-row">
+          <div class="field-lbl">お店の名前</div>
+          <input class="field-input" id="detail-storename" type="text" placeholder="例：三条通り店">
+        </div>
+      </div>
+      <div class="field-section-label">現在地</div>
+      <div class="field-group">
+        <div class="loc-auto-row">
+          <div class="loc-auto-dot"></div>
+          <div class="loc-auto-txt">現在地を自動取得済み · <strong id="detail-loc">取得中...</strong></div>
+        </div>
+      </div>
+      <button class="reg-btn" onclick="registerStore()">登録する</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-tab" onclick="tab('home')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg></div><div class="nav-lbl">ホーム</div></div>
+    <div class="nav-tab" onclick="tab('list')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div><div class="nav-lbl">お店一覧</div></div>
+    <div class="nav-tab on" onclick="tab('reg')"><div class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div><div class="nav-lbl">お店追加</div></div>
+  </div>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ===== ポイントアプリデータベース =====
+var APP_DB = [
+  {id:'rakuten',    name:'楽天ポイントカード',  store:'楽天市場・楽天Pay加盟店', cat:'共通ポイント', ico:'🛍️', bg:'#FFF0F0', deeplink:'rakuten://'},
+  {id:'tpoint',     name:'Tポイント',           store:'TSUTAYA・ファミマなど',    cat:'共通ポイント', ico:'🅣',  bg:'#FFF8E1', deeplink:'tsite://'},
+  {id:'ponta',      name:'Pontaカード',          store:'ローソン・KFC など',       cat:'共通ポイント', ico:'🦊', bg:'#FFF3E0', deeplink:'ponta://'},
+  {id:'dpoint',     name:'dポイントカード',      store:'ドコモ加盟店全般',         cat:'共通ポイント', ico:'📱', bg:'#E8F5E9', deeplink:'dpoint://'},
+  {id:'waon',       name:'WAONポイント',         store:'イオン・ミニストップ',      cat:'電子マネー',   ico:'🐶', bg:'#E3F2FD', deeplink:'waon://'},
+  {id:'nanaco',     name:'nanacoポイント',       store:'セブンイレブン・イトーヨーカドー', cat:'電子マネー', ico:'7️⃣', bg:'#FFF9C4', deeplink:'nanaco://'},
+  {id:'suica',      name:'Suica',               store:'JR・コンビニなど',          cat:'交通系IC',    ico:'🚃', bg:'#E8F5E9', deeplink:'suica://'},
+  {id:'paypay',     name:'PayPay',              store:'PayPay加盟店全般',          cat:'QR決済',      ico:'💳', bg:'#FFF8E1', deeplink:'paypay://'},
+  {id:'linepay',    name:'LINE Pay',            store:'LINE Pay加盟店',            cat:'QR決済',      ico:'💚', bg:'#E8F5E9', deeplink:'linepay://'},
+  {id:'aupay',      name:'au PAY',              store:'au PAY加盟店',              cat:'QR決済',      ico:'📲', bg:'#FFF3E0', deeplink:'aupay://'},
+  {id:'komeda',     name:'コメダ♦クラブ',       store:'コメダ珈琲店',              cat:'カフェ',       ico:'☕', bg:'#FFF8E1', deeplink:'komeda://'},
+  {id:'starbucks',  name:'Starbucks Japan',     store:'スターバックス',            cat:'カフェ',       ico:'☕', bg:'#E8F5E9', deeplink:'starbucks://'},
+  {id:'doutor',     name:'ドトールバリューカード', store:'ドトールコーヒー',        cat:'カフェ',       ico:'☕', bg:'#EFEBE9', deeplink:'doutor://'},
+  {id:'mcdonalds',  name:'マクドナルド公式アプリ', store:'マクドナルド',           cat:'ファストフード', ico:'🍔', bg:'#FFF8E1', deeplink:'mcdonalds://'},
+  {id:'mos',        name:'モスバーガーアプリ',   store:'モスバーガー',              cat:'ファストフード', ico:'🍔', bg:'#FFEBEE', deeplink:'mos://'},
+  {id:'yoshinoya',  name:'吉野家アプリ',         store:'吉野家',                   cat:'ファストフード', ico:'🍚', bg:'#FFF3E0', deeplink:'yoshinoya://'},
+  {id:'sukiya',     name:'すき家アプリ',         store:'すき家',                   cat:'ファストフード', ico:'🍛', bg:'#E3F2FD', deeplink:'sukiya://'},
+  {id:'matsuki',    name:'マツキヨ公式アプリ',   store:'マツモトキヨシ',            cat:'ドラッグストア', ico:'💊', bg:'#E8F5E9', deeplink:'matsukiyo://'},
+  {id:'tsuruha',    name:'ツルハドラッグアプリ', store:'ツルハドラッグ',            cat:'ドラッグストア', ico:'💊', bg:'#E3F2FD', deeplink:'tsuruha://'},
+  {id:'welcia',     name:'ウエルシアアプリ',     store:'ウエルシア薬局',            cat:'ドラッグストア', ico:'💊', bg:'#F3E5F5', deeplink:'welcia://'},
+  {id:'sundrug',    name:'サンドラッグアプリ',   store:'サンドラッグ',              cat:'ドラッグストア', ico:'💊', bg:'#FFF8E1', deeplink:'sundrug://'},
+  {id:'aeon',       name:'イオンお買物アプリ',   store:'イオン・ジャスコ',          cat:'スーパー',     ico:'🛒', bg:'#E3F2FD', deeplink:'aeon://'},
+  {id:'ito',        name:'イトーヨーカドーアプリ', store:'イトーヨーカドー',        cat:'スーパー',     ico:'🛒', bg:'#FFEBEE', deeplink:'ito://'},
+  {id:'life',       name:'ライフアプリ',         store:'ライフ',                   cat:'スーパー',     ico:'🥦', bg:'#E8F5E9', deeplink:'life://'},
+  {id:'uniqlo',     name:'ユニクロアプリ',       store:'ユニクロ',                 cat:'ファッション',  ico:'👕', bg:'#FFEBEE', deeplink:'uniqlo://'},
+  {id:'gu',         name:'GUアプリ',            store:'GU',                       cat:'ファッション',  ico:'👗', bg:'#FCE4EC', deeplink:'gu://'},
+  {id:'muji',       name:'MUJI passport',       store:'無印良品',                 cat:'ファッション',  ico:'📦', bg:'#EFEBE9', deeplink:'muji://'},
+  {id:'bookoff',    name:'ブックオフアプリ',     store:'ブックオフ',               cat:'リサイクル',   ico:'📚', bg:'#FFF8E1', deeplink:'bookoff://'},
+  {id:'geo',        name:'ゲオアプリ',           store:'ゲオ',                     cat:'リサイクル',   ico:'🎮', bg:'#E8F5E9', deeplink:'geo://'},
+  {id:'gusto',      name:'ガストアプリ',         store:'ガスト',                   cat:'ファミレス',   ico:'🍽️', bg:'#FFF3E0', deeplink:'gusto://'},
+  {id:'joyfull',    name:'ジョイフルアプリ',     store:'ジョイフル',               cat:'ファミレス',   ico:'🍽️', bg:'#E3F2FD', deeplink:'joyfull://'},
+  {id:'cocoichi',   name:'CoCo壱番屋アプリ',    store:'CoCo壱番屋',              cat:'カレー',      ico:'🍛', bg:'#FFF8E1', deeplink:'cocoichi://'},
+  {id:'kura',       name:'くら寿司アプリ',       store:'くら寿司',                cat:'回転寿司',    ico:'🍣', bg:'#E3F2FD', deeplink:'kura://'},
+  {id:'sushiro',    name:'スシローアプリ',       store:'スシロー',                cat:'回転寿司',    ico:'🍣', bg:'#FFEBEE', deeplink:'sushiro://'},
+  {id:'hamazushi',  name:'はま寿司アプリ',       store:'はま寿司',                cat:'回転寿司',    ico:'🍣', bg:'#E8F5E9', deeplink:'hamazushi://'},
+  {id:'yamada',     name:'ヤマダウェブコム',     store:'ヤマダ電機',              cat:'家電量販店',  ico:'📺', bg:'#E3F2FD', deeplink:'yamada://'},
+  {id:'joshin',     name:'ジョーシンアプリ',     store:'ジョーシン',              cat:'家電量販店',  ico:'📱', bg:'#FFF3E0', deeplink:'joshin://'},
+  {id:'edion',      name:'エディオンアプリ',     store:'エディオン',              cat:'家電量販店',  ico:'💡', bg:'#E8F5E9', deeplink:'edion://'},
+];
+
+var POPULAR = ['rakuten','paypay','tpoint','ponta','dpoint','komeda','starbucks','mcdonalds','matsuki','aeon'];
+
+// ===== 登録済みデータ =====
+var myStores = JSON.parse(localStorage.getItem('pointgo_stores') || '[]');
+var currentLoc = '取得中...';
+var selectedApp = null;
+
+// ===== 時計 =====
+function updateClock(){
+  var n=new Date(),h=n.getHours(),m=n.getMinutes().toString().padStart(2,'0');
+  document.getElementById('clock').textContent=h+':'+m;
+}
+updateClock(); setInterval(updateClock,10000);
+
+// ===== 位置情報 =====
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(function(p){
+    currentLoc='現在地（GPS取得済み）';
+    document.getElementById('loc-name').textContent='現在地を検知しました';
+    var el=document.getElementById('detail-loc');
+    if(el) el.textContent=currentLoc;
+    renderHome();
+  },function(){
+    currentLoc='奈良市（サンプル）';
+    document.getElementById('loc-name').textContent='奈良市 三条通り';
+    renderHome();
+  });
+} else { renderHome(); }
+
+// ===== タブ =====
+function tab(t){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('s-'+t).classList.add('active');
+  document.querySelectorAll('.bottom-nav .nav-tab').forEach(function(el){el.classList.remove('on');});
+  var idx={home:0,list:1,reg:2};
+  document.querySelectorAll('#s-'+t+' .nav-tab')[idx[t]].classList.add('on');
+  if(t==='home') renderHome();
+  if(t==='list') renderList();
+  if(t==='reg'){ backToSearch(); }
+}
+
+// ===== ホーム描画 =====
+function renderHome(){
+  var el=document.getElementById('home-content');
+  if(myStores.length===0){
+    el.innerHTML='<div class="empty-state"><div class="empty-ico">📍</div><div class="empty-txt">お店がまだ登録されていません</div><div class="empty-sub">「お店追加」からポイントアプリを登録してください</div></div>';
+    return;
+  }
+  var html='<div class="sec-label">登録済みのお店</div>';
+  myStores.forEach(function(s,i){
+    var app=APP_DB.find(function(a){return a.id===s.appId;})||{ico:'🏪',bg:'#F6F8FA',name:s.appId};
+    if(i===0){
+      html+='<div class="hero-card" onclick="openPointApp(\''+s.appId+'\')">'
+        +'<div class="hero-top"><div class="hero-ico" style="background:'+app.bg+';">'+app.ico+'</div><div class="hero-badge">登録済み · 最近追加</div></div>'
+        +'<div class="hero-name">'+s.storeName+'</div>'
+        +'<div class="hero-hours">'+app.name+'</div>'
+        +'<div class="hero-pts">タップしてポイントアプリを開く</div>'
+        +'<button class="hero-btn">ポイントアプリを開く</button></div>';
+    } else {
+      html+='<div class="store-card" onclick="openPointApp(\''+s.appId+'\')">'
+        +'<div class="store-ico" style="background:'+app.bg+';">'+app.ico+'</div>'
+        +'<div style="flex:1;"><div class="s-name">'+s.storeName+'</div><div class="s-dist">'+app.name+'</div></div>'
+        +'<button class="open-btn">開く</button></div>';
+    }
+  });
+  el.innerHTML=html;
+}
+
+// ===== リスト描画 =====
+function renderList(){
+  var sub=document.getElementById('list-sub');
+  var el=document.getElementById('list-content');
+  sub.textContent=myStores.length+'件登録中';
+  if(myStores.length===0){
+    el.innerHTML='<div class="empty-state"><div class="empty-ico">📋</div><div class="empty-txt">登録されたお店はありません</div><div class="empty-sub">「お店追加」から登録してください</div></div>';
+    return;
+  }
+  var total=myStores.length;
+  var html='<div class="pts-summary"><div><div class="pts-main-label">登録店舗数</div><div><span class="pts-main-val">'+total+'</span><span class="pts-unit">件</span></div></div></div>';
+  html+='<div class="list-card">';
+  myStores.forEach(function(s,i){
+    var app=APP_DB.find(function(a){return a.id===s.appId;})||{ico:'🏪',bg:'#F6F8FA',name:s.appId};
+    html+='<div class="list-row">'
+      +'<div class="row-ico" style="background:'+app.bg+';">'+app.ico+'</div>'
+      +'<div style="flex:1;"><div class="row-name">'+s.storeName+'</div><div class="row-addr">'+app.name+'</div></div>'
+      +'<button class="row-del" onclick="deleteStore('+i+',event)">🗑</button>'
+      +'<div class="row-arrow" onclick="openPointApp(\''+s.appId+'\')">›</div>'
+      +'</div>';
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+// ===== 検索 =====
+function onSearch(){
+  var q=document.getElementById('searchInput').value.trim();
+  var clr=document.getElementById('searchClear');
+  clr.style.display=q?'block':'none';
+  if(!q){
+    document.getElementById('searchResults').innerHTML='<div class="hint-txt">アプリ名やお店名を入力すると候補が表示されます</div><div style="margin-top:8px;"><div class="sec-label">よく使われるアプリ</div><div id="popularList"></div></div>';
+    renderPopular();
+    return;
+  }
+  var results=APP_DB.filter(function(a){
+    return a.name.includes(q)||a.store.includes(q)||a.cat.includes(q);
+  });
+  var html='';
+  if(results.length===0){
+    html='<div class="empty-state"><div class="empty-ico">🔍</div><div class="empty-txt">「'+q+'」は見つかりませんでした</div><div class="empty-sub">別のキーワードで検索してみてください</div></div>';
+  } else {
+    results.forEach(function(a){
+      html+=renderResultItem(a);
+    });
+  }
+  document.getElementById('searchResults').innerHTML=html;
+}
+
+function renderResultItem(a){
+  return '<div class="result-item" onclick="selectApp(\''+a.id+'\')">'
+    +'<div class="result-ico" style="background:'+a.bg+';">'+a.ico+'</div>'
+    +'<div style="flex:1;"><div class="result-name">'+a.name+'</div><div class="result-cat">'+a.store+' · '+a.cat+'</div></div>'
+    +'<button class="result-add">選択</button>'
+    +'</div>';
+}
+
+function renderPopular(){
+  var el=document.getElementById('popularList');
+  if(!el) return;
+  var html='';
+  POPULAR.forEach(function(id){
+    var a=APP_DB.find(function(x){return x.id===id;});
+    if(a) html+=renderResultItem(a);
+  });
+  el.innerHTML=html;
+}
+
+function clearSearch(){
+  document.getElementById('searchInput').value='';
+  document.getElementById('searchClear').style.display='none';
+  onSearch();
+}
+
+// ===== アプリ選択 → 詳細フォーム =====
+function selectApp(id){
+  selectedApp=APP_DB.find(function(a){return a.id===id;});
+  if(!selectedApp) return;
+  document.getElementById('detail-title').textContent=selectedApp.ico+' '+selectedApp.name;
+  document.getElementById('detail-appname').textContent=selectedApp.name;
+  document.getElementById('detail-cat').textContent=selectedApp.cat+' · '+selectedApp.store;
+  document.getElementById('detail-storename').value='';
+  document.getElementById('detail-loc').textContent=currentLoc;
+  document.getElementById('search-screen').style.display='none';
+  document.getElementById('detailForm').classList.add('show');
+}
+
+function backToSearch(){
+  document.getElementById('search-screen').style.display='flex';
+  document.getElementById('detailForm').classList.remove('show');
+  selectedApp=null;
+}
+
+// ===== 登録 =====
+function registerStore(){
+  if(!selectedApp){ showToast('アプリを選択してください'); return; }
+  var storeName=document.getElementById('detail-storename').value.trim()||selectedApp.store;
+  myStores.push({appId:selectedApp.id, storeName:storeName, loc:currentLoc, addedAt:Date.now()});
+  localStorage.setItem('pointgo_stores', JSON.stringify(myStores));
+  showToast('「'+storeName+'」を登録しました！');
+  backToSearch();
+  setTimeout(function(){ tab('home'); }, 1000);
+}
+
+// ===== 削除 =====
+function deleteStore(i, e){
+  e.stopPropagation();
+  myStores.splice(i,1);
+  localStorage.setItem('pointgo_stores', JSON.stringify(myStores));
+  renderList();
+  showToast('削除しました');
+}
+
+// ===== アプリを開く =====
+function openPointApp(id){
+  var app=APP_DB.find(function(a){return a.id===id;});
+  if(!app){ showToast('アプリ情報が見つかりません'); return; }
+  showToast(app.name+'を起動しています...');
+  setTimeout(function(){ window.location.href=app.deeplink; },500);
+}
+
+// ===== トースト =====
+var toastTimer;
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('on'); },2400);
+}
+
+// 初期化
+renderHome();
+renderPopular();
+</script>
+</body>
+</html>
